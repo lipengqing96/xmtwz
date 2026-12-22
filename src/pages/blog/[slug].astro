@@ -18,6 +18,7 @@ export async function getStaticPaths() {
     { params: { slug: "top-10-best-massage-guns-recovery" } },
     { params: { slug: "top-10-best-coffee-makers-single-serve" } },
     { params: { slug: "top-10-best-area-rugs-living-room" } },
+    { params: { slug: "eviqo-limited-time-offer" } },
     { params: { slug: "best-eu-travel-sim-lycamobile-france-review" } },
   ];
 }
@@ -31,7 +32,22 @@ for (const [path, module] of Object.entries(postFiles)) {
   posts[postSlug] = module.default;
 }
 const post = posts[slug];
-if (!post) Astro.redirect("/404");
+
+const contentHtml = (() => {
+  const toMd = (s) => s
+    .replace(/```([\s\S]*?)```/g, (_, code) => '<pre><code>' + code.trim() + '</code></pre>')
+    .replace(/`([^\n]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*\n]+)\*/g, '<em>$1</em>')
+    .replace(/\n(#{1,6})\s+(.+)/g, (_, h, t) => '\n<h2>' + t + '</h2>')
+    .replace(/\n\|(.+)\|/g, (m) => { const cells = m.trim().replace(/\|/g, '|').split('|').map(c => c.trim()); return '<tr>' + cells.map(c => '<td>' + c + '</td>').join('') + '</tr>'; })
+    .replace(/\n- (.+)/g, '\n<li>$1</li>')
+    .replace(/(\n(?:<li>.+<\/li>)\n)+/g, (m) => '<ul>' + m.trim() + '</ul>');
+  return toMd(post.content).split('\n\n').map((block) => (block.startsWith('<h') || block.startsWith('<') ? block : '<p>' + block + '</p>')).join('');
+})();
+if (!post) {
+  Astro.redirect('/404');
+}
 ---
 
 
@@ -165,7 +181,7 @@ if (!post) Astro.redirect("/404");
       </div>
       <h1 class="font-serif text-4xl md:text-5xl font-bold text-dark mb-6 leading-tight">{post.title}</h1>
       <div class="w-16 h-1 bg-gradient-to-r from-gold to-gold-light rounded-full mb-8"></div>
-      <div class="prose prose-lg max-w-none text-text-muted leading-relaxed whitespace-pre-line">{post.content}</div>
+      <div class="prose prose-lg max-w-none text-text-muted leading-relaxed whitespace-pre-line">{contentHtml}</div>
     </div>
   </article>
 </body>
